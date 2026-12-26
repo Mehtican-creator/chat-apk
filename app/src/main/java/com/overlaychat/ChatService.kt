@@ -289,7 +289,7 @@ class ChatService : Service() {
     private fun refreshForeground() {
         val inCall = callId.isNotEmpty()
         val b = Notification.Builder(this, CH_SERVICE)
-            .setContentTitle("Overlay Chat")
+            .setContentTitle("Dedikodu")
             .setContentText(if (inCall) "Sesli aramada" else "Sohbete bağlı")
             .setSmallIcon(R.drawable.ic_stat)
             .setContentIntent(openIntent(0, null))

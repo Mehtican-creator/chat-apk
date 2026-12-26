@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.media.MediaRecorder
@@ -50,19 +51,32 @@ class MainActivity : Activity() {
         const val MAX_REC = 180
     }
 
-    private val BG = Color.parseColor("#0F0F14")
-    private val BG2 = Color.parseColor("#1A1A23")
+    private val BG = Color.parseColor("#1E1F22")
+    private val BG2 = Color.parseColor("#2B2D31")
     private val FG = Color.parseColor("#E8E8EE")
     private val MUTED = Color.parseColor("#8B8B99")
-    private val ACCENT = Color.parseColor("#FF3D5A")
-    private val GREEN = Color.parseColor("#22A559")
-    private val BLUE = Color.parseColor("#3B82F6")
+    private val ACCENT = Color.parseColor("#E1306C")
+    private val GREEN = Color.parseColor("#25D366")
+    private val BLUE = Color.parseColor("#5865F2")
     private val COLORS = intArrayOf(
         Color.parseColor("#FF6B6B"), Color.parseColor("#FECA57"), Color.parseColor("#48DBFB"),
         Color.parseColor("#1DD1A1"), Color.parseColor("#FF9FF3"), Color.parseColor("#54A0FF"),
         Color.parseColor("#F368E0"), Color.parseColor("#00D2D3"), Color.parseColor("#FF9F43"),
         Color.parseColor("#A29BFE")
     )
+
+    private val MINE = Color.parseColor("#005C4B")
+
+    private fun rounded(color: Int, r: Int = 22) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(r).toFloat()
+    }
+
+    // Instagram tarzı geçişli arka plan
+    private fun insta(r: Int = 22) = GradientDrawable(
+        GradientDrawable.Orientation.BL_TR,
+        intArrayOf(Color.parseColor("#F58529"), Color.parseColor("#DD2A7B"), Color.parseColor("#8134AF"))
+    ).apply { cornerRadius = dp(r).toFloat() }
 
     private val ui = Handler(Looper.getMainLooper())
 
@@ -172,7 +186,7 @@ class MainActivity : Activity() {
         this.hint = hint
         setHintTextColor(MUTED)
         setTextColor(FG)
-        setBackgroundColor(BG2)
+        background = rounded(BG2)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         setSingleLine(true)
     }
@@ -180,14 +194,14 @@ class MainActivity : Activity() {
     private fun button(text: String, color: Int) = Button(this).apply {
         this.text = text
         setTextColor(Color.WHITE)
-        setBackgroundColor(color)
+        background = rounded(color)
         isAllCaps = false
     }
 
     private fun smallButton(text: String, color: Int) = Button(this).apply {
         this.text = text
         setTextColor(Color.WHITE)
-        setBackgroundColor(color)
+        background = rounded(color)
         isAllCaps = false
         minWidth = 0
         minimumWidth = 0
@@ -200,7 +214,7 @@ class MainActivity : Activity() {
         this.text = text
         textSize = 20f
         setTextColor(FG)
-        setBackgroundColor(BG2)
+        background = rounded(BG2)
         isAllCaps = false
         minWidth = 0
         minimumWidth = 0
@@ -269,7 +283,7 @@ class MainActivity : Activity() {
         }
         val logo = ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) }
         val title = TextView(this).apply {
-            text = "Overlay Chat"
+            text = "Dedikodu"
             setTextColor(FG)
             textSize = 24f
             typeface = Typeface.DEFAULT_BOLD
@@ -283,7 +297,7 @@ class MainActivity : Activity() {
         }
         val etName = edit("Adın").apply { setText(prefs.getString("name", "Misafir")) }
         val etAddr = edit("Oda kodu veya IP:port")
-        val join = button("Katıl", ACCENT)
+        val join = button("Katıl", ACCENT).apply { background = insta() }
 
         join.setOnClickListener {
             val name = etName.text.toString().trim().take(20).ifEmpty { "Misafir" }
@@ -351,13 +365,16 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(6), dp(8), dp(6))
         }
         val title = TextView(this).apply {
-            text = "● CANLI SOHBET"
-            setTextColor(ACCENT)
+            text = "Dedikodu\n# genel · canlı"
+            setTextColor(FG)
             typeface = Typeface.DEFAULT_BOLD
-            textSize = 13f
+            textSize = 16f
         }
         val callBtn = iconButton("📞")
         callBtn.setOnClickListener { pickCallTarget() }
+        val dot = View(this).apply {
+            background = insta(20)
+        }
         val leave = button("Ayrıl", BG2).apply { setTextColor(MUTED) }
         leave.setOnClickListener {
             if (recorder != null) finishRec(false)
@@ -366,6 +383,7 @@ class MainActivity : Activity() {
             stopService(Intent(this, ChatService::class.java))
             showLogin()
         }
+        header.addView(dot, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(callBtn)
         header.addView(leave)
@@ -392,7 +410,7 @@ class MainActivity : Activity() {
         }
         val attach = iconButton("📎")
         val et = edit("Mesaj yaz...").apply {
-            setBackgroundColor(BG)
+            background = rounded(BG)
             imeOptions = EditorInfo.IME_ACTION_SEND
         }
         val mic = iconButton("🎤")
@@ -400,7 +418,7 @@ class MainActivity : Activity() {
             setTextColor(MUTED)
             visibility = View.GONE
         }
-        val sendBtn = button("➤", ACCENT)
+        val sendBtn = smallButton("➤", GREEN).apply { textSize = 18f }
         etMsg = et
         micBtn = mic
         cancelBtn = cancel
@@ -476,12 +494,44 @@ class MainActivity : Activity() {
     private fun fillRow(box: LinearLayout, l: Line) {
         box.removeAllViews()
         progRefs.remove(l)
-        val head = TextView(this).apply {
+        if (l.kind == "sys") {
+            box.gravity = Gravity.CENTER_HORIZONTAL
+            box.addView(TextView(this).apply {
+                text = l.text
+                setTextColor(MUTED)
+                textSize = 12f
+                gravity = Gravity.CENTER
+                background = rounded(BG2, 12)
+                setPadding(dp(12), dp(5), dp(12), dp(5))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            return
+        }
+        val mine = l.xfer?.tx == true || l.name == myName
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = if (mine) Gravity.END else Gravity.START
+        }
+        if (!mine) {
+            val avatar = TextView(this).apply {
+                text = l.name.take(1).uppercase()
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                background = insta(18)
+            }
+            line.addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(8) })
+        }
+        val bubble = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(if (mine) MINE else BG2, 16)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        bubble.addView(TextView(this).apply {
             setTextColor(FG)
             textSize = 15f
-            text = format(l)
-        }
-        box.addView(head)
+            maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+            text = format(l, mine)
+        })
         if (l.kind == "file") {
             val x = l.xfer
             val body: View = when {
@@ -490,28 +540,25 @@ class MainActivity : Activity() {
                 x.state == "done" -> if (x.tx) noteCard("✓ Gönderildi: ${l.fname} (${human(l.size)})") else fileCard(l)
                 else -> noteCard("✗ ${if (x.tx) "Gönderilemedi" else "Alınamadı"}: ${x.error}")
             }
-            box.addView(body, lp(4))
+            bubble.addView(body, LinearLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         }
+        line.addView(bubble, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        box.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
-    private fun format(l: Line): CharSequence {
+    private fun format(l: Line, mine: Boolean): CharSequence {
         val sb = SpannableStringBuilder()
-        if (l.kind == "sys") {
-            sb.append(l.text)
-            sb.setSpan(ForegroundColorSpan(MUTED), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.ITALIC), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(0.85f), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            return sb
+        if (!mine) {
+            sb.append(l.name)
+            sb.setSpan(ForegroundColorSpan(COLORS[l.name.sumOf { it.code } % COLORS.size]), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(StyleSpan(Typeface.BOLD), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (l.kind == "msg") sb.append("\n")
         }
-        var s = sb.length
-        sb.append(l.time + " ")
+        if (l.kind == "msg") sb.append(l.text)
+        val s = sb.length
+        sb.append("  " + l.time)
         sb.setSpan(ForegroundColorSpan(MUTED), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.setSpan(RelativeSizeSpan(0.8f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        s = sb.length
-        sb.append(l.name)
-        sb.setSpan(ForegroundColorSpan(COLORS[l.name.sumOf { it.code } % COLORS.size]), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        if (l.kind == "msg") sb.append("  " + l.text)
+        sb.setSpan(RelativeSizeSpan(0.7f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return sb
     }
 
